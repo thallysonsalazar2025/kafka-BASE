@@ -1,0 +1,73 @@
+services:
+  kafka:
+    container_name: kafka
+    image: confluentinc/cp-kafka:latest # Usamos a imagem da Confluent
+    restart: unless-stopped
+    ports:
+      - 29092:29092
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      # ID aleatório em base64 necessário para inicializar o KRaft sem formatação manual
+      CLUSTER_ID: 'MkU3OEVBNTcwNTJENDM2Qk'
+
+  postgresql:
+    container_name: postgresql
+    image: postgres:13
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: conduktor
+      POSTGRES_PASSWORD: conduktor-password
+      POSTGRES_DB: conduktor
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conduktor -d conduktor"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  conduktor-platform:
+    container_name: conduktor-platform
+    image: conduktor/conduktor-platform:latest
+    restart: unless-stopped
+    depends_on:
+      postgresql:
+        condition: service_healthy # Espera o healthcheck do postgresql passar
+      kafka:
+        condition: service_started # Apenas espera o container do kafka iniciar
+    ports:
+      - "8080:8080"
+    volumes:
+      - conduktor_data:/var/conduktor
+      - type: bind
+        source: "./platform-config.yaml"
+        target: /opt/conduktor/platform-config.yaml
+        read_only: true
+    environment:
+      CDK_DATABASE_URL: "postgresql://conduktor:conduktor-password@postgresql:5432/conduktor"
+      CDK_IN_CONF_FILE: /opt/conduktor/platform-config.yaml
+
+  java-producer:
+    container_name: ennvio-kafka.app
+    build: .
+    depends_on:
+      kafka:
+        condition: service_started
+    restart: "no"
+
+volumes:
+  postgres_data:
+  conduktor_data:
