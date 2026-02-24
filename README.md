@@ -4,7 +4,7 @@
 
 Este projeto tem como principal objetivo criar um ambiente de estudos prático e documentado para o Apache Kafka.
 
-Através de um ambiente Docker com Kafka em modo KRaft (sem ZooKeeper), exploramos os principais comandos, conceitos e configurações, construindo uma base de conhecimento sólida sobre a plataforma.
+Através de um ambiente Docker com Kafka em modo KRaft (sem ZooKeeper), explorei os principais comandos, conceitos e configurações, construindo uma base de conhecimento sólida sobre a plataforma.
 
 ## Fluxo de Mensageria com Java
 
@@ -40,13 +40,13 @@ A classe `ConsumerKafka` atua como o **Consumer** (Consumidor).
 Estes são os comandos mais utilizados para verificar se suas aplicações Java estão funcionando corretamente e para monitorar o estado do cluster.
 
 ### 🔍 Verificar se a mensagem chegou (Consumer de Console)
-Se você rodou o `EnvioKafka` e quer ter certeza que a mensagem está no tópico:
+Se executado o `EnvioKafka` e desejo checar se a mensagem está no tópico:
 ```sh
 docker compose exec kafka kafka-console-consumer --bootstrap-server localhost:9092 --topic topicTesteSegunda --from-beginning
 ```
 
 ### 📊 Verificar Status do Consumo (LAG)
-Para saber se o seu `ConsumerKafka` (grupo `grupo1`) está processando as mensagens ou se está atrasado:
+Para saber se o  `ConsumerKafka` (grupo `grupo1`) está processando as mensagens ou se está atrasado:
 ```sh
 docker compose exec kafka kafka-consumer-groups --bootstrap-server localhost:9092 --describe --group grupo1
 ```
